@@ -147,16 +147,26 @@ text-align:center;
 
 <script>
 
-// ========= TELEGRAM =========
-let tg = window.Telegram?.WebApp;
+// ================= TELEGRAM SAFE INIT =================
+let tg = null;
+let telegram_id = "";
 
-if (tg) {
-  tg.expand();
-}
+// Telegram всегда инициализируем после загрузки страницы
+window.addEventListener("load", () => {
 
-console.log("Telegram loaded");
+  if (window.Telegram && window.Telegram.WebApp) {
+    tg = window.Telegram.WebApp;
+    tg.expand();
 
-// ========= INIT =========
+    telegram_id = tg.initDataUnsafe?.user?.id;
+
+    console.log("Telegram ready");
+    console.log("TG ID:", telegram_id);
+  }
+
+});
+
+// ================= INIT =================
 document.addEventListener("DOMContentLoaded", function(){
 
 if(localStorage.getItem("tez_registered")){
@@ -170,7 +180,7 @@ document.getElementById("resultText").innerHTML=
 
 });
 
-// ========= OFFER =========
+// ================= OFFER =================
 function toggleOffer(){
 
 let offer=document.getElementById("offerText");
@@ -188,7 +198,7 @@ btn.style.display="none";
 }
 }
 
-// ========= OPEN FORM =========
+// ================= OPEN FORM =================
 function openForm(){
 
 if(!document.getElementById("agreeCheck").checked){
@@ -199,7 +209,7 @@ return;
 document.getElementById("form").style.display="block";
 }
 
-// ========= REGISTER =========
+// ================= REGISTER =================
 let lock=false;
 
 function register(){
@@ -216,25 +226,19 @@ let phone=document.getElementById("phone").value;
 let city=document.getElementById("city").value;
 let address=document.getElementById("address").value;
 
-// Telegram ID (САМЫЙ БЕЗОПАСНЫЙ СПОСОБ)
-let telegram_id = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || "";
-
-console.log("TG ID:", telegram_id);
-
-// проверка
+// ❗ Telegram check
 if(!telegram_id){
-alert("Откройте через Telegram Web App");
+alert("Откройте через Telegram WebApp");
 reset();
 return;
 }
 
 if(!name || !phone || !city){
-alert("Заполните обязательные поля");
+alert("Заполните поля");
 reset();
 return;
 }
 
-// SEND
 fetch("https://script.google.com/macros/s/AKfycbxYOOOaIr4HUdlah2ecTlVBrU_v8XdQXv9AjsGUU-VeOVD9iny5Rky20hbizUQd1keNHQ/exec",{
 method:"POST",
 headers:{"Content-Type":"application/json"},
@@ -266,11 +270,12 @@ window.location.href="https://t.me/Tez_kargo_bot";
 })
 .catch(()=>{
 alert("Ошибка сети");
+reset();
 });
 
 }
 
-// reset
+// ================= RESET =================
 function reset(){
 lock=false;
 let btn=document.getElementById("submitBtn");
