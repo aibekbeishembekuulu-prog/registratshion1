@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru">
 
 <head>
@@ -16,10 +16,7 @@ margin:0;
 text-align:center;
 }
 
-.logo{
-width:160px;
-margin-top:20px;
-}
+.logo{width:160px;margin-top:20px;}
 
 .card{
 background:#eeeeee;
@@ -140,7 +137,7 @@ text-align:center;
 <label>Адрес</label>
 <input id="address">
 
-<button class="submit" onclick="register()">Зарегистрироваться</button>
+<button class="submit" id="submitBtn" onclick="register()">Зарегистрироваться</button>
 
 </div>
 
@@ -150,11 +147,10 @@ text-align:center;
 
 <script>
 
-// ========= TELEGRAM SAFE INIT =========
-let tg = null;
+// ========= TELEGRAM =========
+let tg = window.Telegram?.WebApp;
 
-if (window.Telegram && window.Telegram.WebApp) {
-  tg = window.Telegram.WebApp;
+if (tg) {
   tg.expand();
 }
 
@@ -211,7 +207,7 @@ function register(){
 if(lock) return;
 lock=true;
 
-let btn=document.querySelector(".submit");
+let btn=document.getElementById("submitBtn");
 btn.disabled=true;
 btn.innerText="Отправка...";
 
@@ -220,15 +216,69 @@ let phone=document.getElementById("phone").value;
 let city=document.getElementById("city").value;
 let address=document.getElementById("address").value;
 
-// ========= SAFE TELEGRAM ID =========
+// Telegram ID (САМЫЙ БЕЗОПАСНЫЙ СПОСОБ)
 let telegram_id = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || "";
 
 console.log("TG ID:", telegram_id);
 
+// проверка
 if(!telegram_id){
 alert("Откройте через Telegram Web App");
 reset();
 return;
 }
 
-if(!name
+if(!name || !phone || !city){
+alert("Заполните обязательные поля");
+reset();
+return;
+}
+
+// SEND
+fetch("https://script.google.com/macros/s/AKfycbxYOOOaIr4HUdlah2ecTlVBrU_v8XdQXv9AjsGUU-VeOVD9iny5Rky20hbizUQd1keNHQ/exec",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+name,
+phone,
+city,
+address,
+telegram_id
+})
+})
+.then(r=>r.json())
+.then(data=>{
+
+localStorage.setItem("tez_registered","yes");
+localStorage.setItem("tez_code",data.client_code);
+
+document.getElementById("offerCard").style.display="none";
+document.getElementById("form").style.display="none";
+document.getElementById("resultCard").style.display="block";
+
+document.getElementById("resultText").innerHTML=
+"✅ Успешно!<br><br>Код: <b>"+data.client_code+"</b>";
+
+setTimeout(()=>{
+window.location.href="https://t.me/Tez_kargo_bot";
+},2000);
+
+})
+.catch(()=>{
+alert("Ошибка сети");
+});
+
+}
+
+// reset
+function reset(){
+lock=false;
+let btn=document.getElementById("submitBtn");
+btn.disabled=false;
+btn.innerText="Зарегистрироваться";
+}
+
+</script>
+
+</body>
+</html>
