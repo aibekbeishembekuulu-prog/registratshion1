@@ -6,6 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tez Kargo</title>
 
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
 <style>
 body{
 font-family:Arial;
@@ -148,13 +150,15 @@ text-align:center;
 
 <script>
 
-// ========= GET TG ID =========
-const urlParams = new URLSearchParams(window.location.search);
-const tg_id = urlParams.get('tg_id');
+// ========= TELEGRAM SAFE INIT =========
+let tg = null;
 
-if(tg_id){
-localStorage.setItem("telegram_id", tg_id);
+if (window.Telegram && window.Telegram.WebApp) {
+  tg = window.Telegram.WebApp;
+  tg.expand();
 }
+
+console.log("Telegram loaded");
 
 // ========= INIT =========
 document.addEventListener("DOMContentLoaded", function(){
@@ -216,56 +220,15 @@ let phone=document.getElementById("phone").value;
 let city=document.getElementById("city").value;
 let address=document.getElementById("address").value;
 
-let telegram_id=localStorage.getItem("telegram_id") || "";
+// ========= SAFE TELEGRAM ID =========
+let telegram_id = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || "";
+
+console.log("TG ID:", telegram_id);
 
 if(!telegram_id){
-alert("Откройте через Telegram");
+alert("Откройте через Telegram Web App");
 reset();
 return;
 }
 
-if(!name || !phone || !city){
-alert("Заполните поля");
-reset();
-return;
-}
-
-fetch("https://script.google.com/macros/s/AKfycbxYOOOaIr4HUdlah2ecTlVBrU_v8XdQXv9AjsGUU-VeOVD9iny5Rky20hbizUQd1keNHQ/exec",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-name, phone, city, address, telegram_id
-})
-})
-.then(r=>r.json())
-.then(data=>{
-
-localStorage.setItem("tez_registered","yes");
-localStorage.setItem("tez_code",data.client_code);
-
-document.getElementById("offerCard").style.display="none";
-document.getElementById("form").style.display="none";
-document.getElementById("resultCard").style.display="block";
-
-document.getElementById("resultText").innerHTML=
-"✅ Успешно!<br><br>Код: <b>"+data.client_code+"</b>";
-
-setTimeout(()=>{
-window.location.href="https://t.me/Tez_kargo_bot";
-},2000);
-
-})
-.catch(()=>alert("Ошибка сети"));
-
-function reset(){
-btn.disabled=false;
-btn.innerText="Зарегистрироваться";
-lock=false;
-}
-
-}
-
-</script>
-
-</body>
-</html>
+if(!name
