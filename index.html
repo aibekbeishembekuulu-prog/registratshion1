@@ -1,0 +1,271 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tez Kargo</title>
+
+<style>
+body{
+font-family:Arial;
+background:#f1f1f1;
+margin:0;
+text-align:center;
+}
+
+.logo{
+width:160px;
+margin-top:20px;
+}
+
+.card{
+background:#eeeeee;
+margin:20px;
+padding:20px;
+border-radius:12px;
+text-align:left;
+}
+
+.btn{
+background:#ff3b30;
+color:white;
+border:none;
+padding:15px;
+width:90%;
+font-size:18px;
+border-radius:30px;
+cursor:pointer;
+}
+
+.form{
+display:none;
+background:white;
+margin:20px;
+padding:20px;
+border-radius:12px;
+text-align:left;
+}
+
+input{
+width:100%;
+padding:12px;
+margin-top:6px;
+margin-bottom:12px;
+border:1px solid #ccc;
+border-radius:8px;
+font-size:16px;
+}
+
+.submit{
+background:#ff3b30;
+color:white;
+border:none;
+padding:14px;
+width:100%;
+font-size:18px;
+border-radius:25px;
+cursor:pointer;
+}
+
+#offerText{
+display:none;
+background:#fff;
+padding:10px;
+margin-top:10px;
+border-radius:8px;
+}
+
+#agreeContainer{
+display:none;
+margin:15px 0;
+}
+
+.result-card{
+display:none;
+background:#fff;
+margin:20px;
+padding:20px;
+border-radius:12px;
+box-shadow:0 4px 10px rgba(0,0,0,0.2);
+text-align:center;
+}
+</style>
+
+</head>
+
+<body>
+
+<img src="logo.jpg.jpg" class="logo">
+
+<div class="card" id="offerCard">
+
+<h3>ДОГОВОР ОФЕРТЫ</h3>
+
+<p>Используя Tez Kargo, вы соглашаетесь с условиями доставки.</p>
+
+<button class="btn" onclick="toggleOffer()">Показать договор</button>
+
+<div id="offerText">
+• Доставка товаров<br>
+• Компания не отвечает за товар<br>
+• Клиент вводит данные верно<br>
+</div>
+
+<div id="agreeContainer">
+<input type="checkbox" id="agreeCheck"> Я согласен
+</div>
+
+<button class="btn" id="startFormBtn" onclick="openForm()" style="display:none">
+Начать регистрацию
+</button>
+
+</div>
+
+<div class="form" id="form">
+
+<h2>Регистрация</h2>
+
+<label>ФИО</label>
+<input id="name">
+
+<label>Телефон</label>
+<input id="phone">
+
+<label>Город</label>
+<input id="city">
+
+<label>Адрес</label>
+<input id="address">
+
+<button class="submit" onclick="register()">Зарегистрироваться</button>
+
+</div>
+
+<div class="result-card" id="resultCard">
+<div id="resultText"></div>
+</div>
+
+<script>
+
+// ========= GET TG ID =========
+const urlParams = new URLSearchParams(window.location.search);
+const tg_id = urlParams.get('tg_id');
+
+if(tg_id){
+localStorage.setItem("telegram_id", tg_id);
+}
+
+// ========= INIT =========
+document.addEventListener("DOMContentLoaded", function(){
+
+if(localStorage.getItem("tez_registered")){
+document.getElementById("offerCard").style.display="none";
+document.getElementById("form").style.display="none";
+document.getElementById("resultCard").style.display="block";
+
+document.getElementById("resultText").innerHTML=
+"✅ Уже зарегистрированы<br><br>Код: <b>"+localStorage.getItem("tez_code")+"</b>";
+}
+
+});
+
+// ========= OFFER =========
+function toggleOffer(){
+
+let offer=document.getElementById("offerText");
+let agree=document.getElementById("agreeContainer");
+let btn=document.getElementById("startFormBtn");
+
+if(offer.style.display==="none" || offer.style.display===""){
+offer.style.display="block";
+agree.style.display="block";
+btn.style.display="block";
+}else{
+offer.style.display="none";
+agree.style.display="none";
+btn.style.display="none";
+}
+}
+
+// ========= OPEN FORM =========
+function openForm(){
+
+if(!document.getElementById("agreeCheck").checked){
+alert("Согласитесь с условиями");
+return;
+}
+
+document.getElementById("form").style.display="block";
+}
+
+// ========= REGISTER =========
+let lock=false;
+
+function register(){
+
+if(lock) return;
+lock=true;
+
+let btn=document.querySelector(".submit");
+btn.disabled=true;
+btn.innerText="Отправка...";
+
+let name=document.getElementById("name").value;
+let phone=document.getElementById("phone").value;
+let city=document.getElementById("city").value;
+let address=document.getElementById("address").value;
+
+let telegram_id=localStorage.getItem("telegram_id") || "";
+
+if(!telegram_id){
+alert("Откройте через Telegram");
+reset();
+return;
+}
+
+if(!name || !phone || !city){
+alert("Заполните поля");
+reset();
+return;
+}
+
+fetch("https://script.google.com/macros/s/AKfycbxYOOOaIr4HUdlah2ecTlVBrU_v8XdQXv9AjsGUU-VeOVD9iny5Rky20hbizUQd1keNHQ/exec",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+name, phone, city, address, telegram_id
+})
+})
+.then(r=>r.json())
+.then(data=>{
+
+localStorage.setItem("tez_registered","yes");
+localStorage.setItem("tez_code",data.client_code);
+
+document.getElementById("offerCard").style.display="none";
+document.getElementById("form").style.display="none";
+document.getElementById("resultCard").style.display="block";
+
+document.getElementById("resultText").innerHTML=
+"✅ Успешно!<br><br>Код: <b>"+data.client_code+"</b>";
+
+setTimeout(()=>{
+window.location.href="https://t.me/Tez_kargo_bot";
+},2000);
+
+})
+.catch(()=>alert("Ошибка сети"));
+
+function reset(){
+btn.disabled=false;
+btn.innerText="Зарегистрироваться";
+lock=false;
+}
+
+}
+
+</script>
+
+</body>
+</html>
